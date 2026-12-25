@@ -89,7 +89,8 @@ osascript -e 'tell application "System Events" to keystroke "h" using {control d
 sleep 3
 windows > "$OUT/windows-back.txt"; shot back
 note "再按一次后窗口 $(wc -l < "$OUT/windows-back.txt") 个"
-ps -o rss=,%cpu= -p "$(pgrep -x DESK | head -1)" | awk '{printf "说明  内存 %d MB，CPU %s%%\n", $1/1024, $2}' | tee -a "$REPORT"
+sleep 25
+top -l 2 -s 10 -pid "$(pgrep -x DESK | head -1)" -stats pid,cpu,mem | tail -1 | awk '{printf "说明  闲着时 CPU %s%%，内存 %s\n", $2, $3}' | tee -a "$REPORT"
 stop || bad "测试模式退出要强杀"
 SAVE=$(find "$HOME/Library/Application Support" -name save.json -path "*desk*" | head -5)
 [ -n "$SAVE" ] && ok "存档写进了「资源库」" || bad "找不到存档"
