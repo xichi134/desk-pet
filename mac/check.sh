@@ -21,16 +21,19 @@ within() {   # within 秒数 命令…：超时就杀掉，返回 124
     for ((i = 0; i < limit * 2; i++)); do kill -0 $pid 2>/dev/null || { wait $pid; return $?; }; sleep .5; done
     kill -9 $pid 2>/dev/null; return 124
 }
-windows() {  # 屏幕上属于 DESK 的窗口：个数和大小
-    swift - <<'S' 2>> "$OUT/windows.log"
+cat > "$OUT/../windows.swift" <<'S'
 import CoreGraphics
+import Foundation
+let pid = Int(CommandLine.arguments.dropFirst().first ?? "") ?? -1
 let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-for w in all where (w[kCGWindowOwnerName as String] as? String ?? "").contains("DESK") {
+for w in all where (w[kCGWindowOwnerPID as String] as? NSNumber)?.intValue == pid {
     let b = w[kCGWindowBounds as String] as? [String: Any] ?? [:]
-    print("layer", w[kCGWindowLayer as String] ?? "?", "size", b["Width"] ?? 0, b["Height"] ?? 0)
+    let wide = (b["Width"] as? NSNumber)?.intValue ?? 0, high = (b["Height"] as? NSNumber)?.intValue ?? 0
+    if high > 30 { print("layer", w[kCGWindowLayer as String] ?? "?", "size", wide, high) }     // 菜单栏图标不算
 }
 S
-}
+swiftc -o "$OUT/../windows" "$OUT/../windows.swift" > "$OUT/swiftc.log" 2>&1 || bad "数窗口的小工具没编出来"
+windows() { "$OUT/../windows" "$(pgrep -x DESK | head -1)" 2>> "$OUT/windows.log"; }     # 屏幕上属于 DESK 的窗口
 stop() { pkill -TERM -x DESK; for _ in $(seq 20); do pgrep -x DESK > /dev/null || return 0; sleep .5; done; pkill -KILL -x DESK; return 1; }
 
 note "$(sw_vers -productName) $(sw_vers -productVersion)，$(uname -m)，$(sysctl -n machdep.cpu.brand_string)"
@@ -51,9 +54,16 @@ note "系统拦截（没买苹果证书，预期会拦）：$(spctl -a -vv "$APP
 xattr -dr com.apple.quarantine "$APP"          # 等于用户点了「仍要打开」
 
 # ── 自检：逐页打开宠物中心、小游戏、社交窗口 ──
-within 120 "$BIN" --smoke-test 30 > "$OUT/smoke.log" 2>&1
-code=$?
-[ $code = 0 ] && ok "自检（逐页打开所有界面）" || { bad "自检退出码 $code"; tail -40 "$OUT/smoke.log" | sed 's/^/      /' | tee -a "$REPORT"; }
+tour() {
+    DESKPET_SMOKE_SHOTS="$OUT/pages-$1" within 150 "$BIN" --smoke-test 45 > "$OUT/smoke-$1.log" 2>&1
+    local code=$?
+    [ $code = 0 ] && ok "自检（逐页打开所有界面，$2）" || { bad "自检退出码 $code（$2）"; tail -40 "$OUT/smoke-$1.log" | sed 's/^/      /' | tee -a "$REPORT"; }
+}
+tour light 浅色
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' > /dev/null 2>&1 || defaults write -g AppleInterfaceStyle Dark
+sleep 2
+tour dark 深色
+osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to false' > /dev/null 2>&1 || defaults delete -g AppleInterfaceStyle
 
 # ── 像玩家那样双击打开 ──
 open "$APP"
@@ -66,7 +76,8 @@ stop && ok "能正常退出" || bad "退出要强杀"
 # ── 测试模式：不登录，直接有一只 ──
 open "$APP" --args --test
 sleep 15
-windows > "$OUT/windows-pet.txt"; [ -s "$OUT/windows-pet.txt" ] && ok "宠物窗口出来了" || bad "没有宠物窗口"
+osascript -e 'tell application "Finder" to activate' > /dev/null 2>&1; sleep 2
+windows > "$OUT/windows-pet.txt"; [ -s "$OUT/windows-pet.txt" ] && ok "别的程序在最前面时宠物也看得见" || bad "宠物不在屏幕上"
 shot pet
 before=$(wc -l < "$OUT/windows-pet.txt")
 osascript -e 'tell application "System Events" to keystroke "h" using {control down, option down}' > "$OUT/hotkey.log" 2>&1 || note "这台机器不让模拟按键：$(cat "$OUT/hotkey.log")"
