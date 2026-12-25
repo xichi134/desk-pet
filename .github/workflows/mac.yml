@@ -1,0 +1,38 @@
+# 在真的 Mac 上打开安装包看一遍：能不能装、能不能启动、各个界面、开机启动、换新版。
+# 只在 mac/candidate.txt（要测的安装包地址和校验值）或检查脚本变了时跑；别人提的 PR 不会触发。
+name: Mac 安装包检查
+on:
+  push:
+    branches: [main]
+    paths: [mac/**, .github/workflows/mac.yml]
+permissions:
+  contents: write            # 把截图和报告推到 mac-check-* 分支
+concurrency: mac-check
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 检查
+        run: bash mac/check.sh "$RUNNER_TEMP/out"
+      - name: 把结果推到 mac-check-${{ matrix.os }}
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          echo "$GITHUB_SHA" > commit.txt
+          git init -q -b result
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A
+          git commit -qm "${{ matrix.os }} 的检查结果"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" "HEAD:refs/heads/mac-check-${{ matrix.os }}"
