@@ -1,0 +1,4 @@
+/Users/runner/Library/LaunchAgents/com.desk.pet.plist: OK
+通过  问得到电脑多久没人动（40 秒）
+通过  开机启动项能开能关
+通过  登录信息能存进钥匙串（keyring.backends.macOS）

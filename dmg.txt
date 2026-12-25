@@ -1,0 +1,5 @@
+total 8
+drwxr-xr-x   1 runner  staff  2048 Dec 25 08:28 .
+drwx------@ 91 runner  staff  2912 Dec 25 08:41 ..
+lr-xr-xr-x   1 runner  staff    13 Dec 25 08:28 Applications -> /Applications
+drwxr-xr-x   1 runner  staff  2048 Dec 25 08:28 DESK.app
