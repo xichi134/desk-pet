@@ -1,3 +1,3 @@
-https://dl.zeyue123.top/releases/mac-test-7e6703b3/DESK-0.5.0-macos-apple-silicon.dmg
-7e6703b391a0e59ddfe14f16dd5bee0d0c40a1e7fdbcf7b2cb3b719a01e08e75
-# 2026-12-25 01:25
+https://dl.zeyue123.top/releases/mac-test-ad1210fe/DESK-0.5.0-macos-apple-silicon.dmg
+ad1210fed18a01d1f51c0f851ed05d8b91ba11406fa159196a7a3895e04a63ac
+# 2026-12-25 01:39

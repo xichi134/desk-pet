@@ -57,7 +57,7 @@ xattr -dr com.apple.quarantine "$APP"          # 等于用户点了「仍要打�
 tour() {
     DESKPET_SMOKE_SHOTS="$OUT/pages-$1" within 150 "$BIN" --smoke-test 45 > "$OUT/smoke-$1.log" 2>&1
     local code=$?
-    [ $code = 0 ] && ok "自检（逐页打开所有界面，$2）" || { bad "自检退出码 $code（$2）"; tail -40 "$OUT/smoke-$1.log" | sed 's/^/      /' | tee -a "$REPORT"; }
+    [ $code = 0 ] && ok "自检（逐页打开所有界面，${2}）" || { bad "自检退出码 ${code}（${2}）"; tail -40 "$OUT/smoke-$1.log" | sed 's/^/      /' | tee -a "$REPORT"; }
 }
 tour light 浅色
 osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' > /dev/null 2>&1 || defaults write -g AppleInterfaceStyle Dark
@@ -84,7 +84,7 @@ osascript -e 'tell application "System Events" to keystroke "h" using {control d
 sleep 3
 windows > "$OUT/windows-hidden.txt"; shot hidden
 after=$(wc -l < "$OUT/windows-hidden.txt")
-[ "$after" -lt "$before" ] && ok "Control+Option+H 藏好（窗口 $before → $after）" || note "按 Control+Option+H 后窗口 $before → $after"
+[ "$after" -lt "$before" ] && ok "Control+Option+H 藏好（窗口 $before → ${after}）" || note "按 Control+Option+H 后窗口 $before → $after"
 osascript -e 'tell application "System Events" to keystroke "h" using {control down, option down}' >> "$OUT/hotkey.log" 2>&1
 sleep 3
 windows > "$OUT/windows-back.txt"; shot back
@@ -144,7 +144,7 @@ if python3 -c "import sys; from deskpet.core.updater import MAC_UPDATE; open(sys
     wait $waiting
     code=$?
     sleep 8
-    [ $code = 0 ] && [ ! -e "$RES/old-version-file" ] && [ ! -e "$APP.old" ] && ok "换成新版（整个换掉，不留老文件）" || { bad "换新版没成（$code）"; tail -20 "$OUT/update.log" | tee -a "$REPORT"; }
+    [ $code = 0 ] && [ ! -e "$RES/old-version-file" ] && [ ! -e "$APP.old" ] && ok "换成新版（整个换掉，不留老文件）" || { bad "换新版没成（${code}）"; tail -20 "$OUT/update.log" | tee -a "$REPORT"; }
     pgrep -x DESK > /dev/null && ok "换完自己重新打开" || bad "换完没有重新打开"
     shot after-update
     stop
